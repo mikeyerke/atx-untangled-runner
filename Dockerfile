@@ -9,8 +9,16 @@ RUN node node_modules/playwright-core/cli.js install --with-deps chromium
 
 # Patch known vulnerable runtime dependencies inherited from the archived
 # Bytebot desktop image. Explicit versions match Trivy fixed ranges.
+# clipboardy keeps a nested cross-spawn 6.x copy for execa 1.x, so that tree
+# is replaced in place after the top-level 7.x install.
 RUN npm install --prefix /bytebotd --save-exact --omit=dev --no-audit --no-fund \
-      @xhmikosr/decompress@10.2.2 form-data@4.0.4 proxy-addr@2.0.8
+      @xhmikosr/decompress@10.2.2 form-data@4.0.4 proxy-addr@2.0.8 cross-spawn@7.1.0 \
+    && npm install --prefix /tmp/cross-spawn-6 --omit=dev --no-audit --no-fund --no-package-lock --ignore-scripts \
+      cross-spawn@6.0.7 \
+    && rm -rf /bytebotd/node_modules/clipboardy/node_modules/cross-spawn \
+    && cp -a /tmp/cross-spawn-6/node_modules/cross-spawn \
+      /bytebotd/node_modules/clipboardy/node_modules/cross-spawn \
+    && rm -rf /tmp/cross-spawn-6
 
 COPY src ./src
 COPY supervisor-atx.conf /etc/supervisor/conf.d/supervisord.conf
